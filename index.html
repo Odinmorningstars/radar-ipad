@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#050b0a">
+<title>Laboratório de Sensores</title>
+<style>
+:root{
+  --bg:#050b0a; --panel:#0b1614; --panel2:#0f1f1b; --line:#1d3a32;
+  --fg:#d6f5e8; --muted:#7fa899; --acc:#3dffb0; --acc2:#2bd4ff; --warn:#ffc857; --bad:#ff6b6b;
+  --tap:48px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;font-size:17px;-webkit-text-size-adjust:100%}
+body{
+  min-height:100vh;
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(61,255,176,.10), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.012) 0 1px, transparent 1px 3px),
+    var(--bg);
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+header{padding:14px 18px 6px;display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{font-size:20px;margin:0;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);font-weight:600}
+header h1 span{color:var(--muted);font-weight:400;letter-spacing:.02em;text-transform:none;font-size:15px;margin-left:8px}
+#clock{font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px}
+
+.banner{display:none;margin:8px 18px;padding:12px 14px;border:1px solid var(--warn);border-radius:12px;background:rgba(255,200,87,.08);color:#ffe6b0;font-size:15px;line-height:1.4}
+.banner.show{display:block}
+
+nav.tabs{display:flex;gap:8px;padding:8px 18px 10px;position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 80%, transparent);overflow-x:auto}
+nav.tabs button{
+  flex:1 1 0;min-width:150px;min-height:var(--tap);border-radius:14px;border:1px solid var(--line);
+  background:var(--panel);color:var(--muted);font-size:16px;font-weight:600;cursor:pointer;padding:8px 10px;
+  display:flex;align-items:center;justify-content:center;gap:8px;transition:background .15s,color .15s,border-color .15s;
+}
+nav.tabs button .n{display:inline-flex;width:24px;height:24px;border-radius:50%;border:1px solid currentColor;align-items:center;justify-content:center;font-size:13px}
+nav.tabs button[aria-selected="true"]{color:#02140d;background:var(--acc);border-color:var(--acc);box-shadow:0 0 18px rgba(61,255,176,.35)}
+
+main{padding:4px 18px 24px}
+.panel{display:none}
+.panel.active{display:block}
+.grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media (orientation:landscape) and (min-width:900px){
+  .grid{grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);align-items:start}
+  .grid .full{grid-column:1 / -1}
+}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:14px;position:relative;overflow:hidden}
+.card h2{margin:0 0 10px;font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.sub{color:var(--muted);font-size:14px;line-height:1.45;margin:8px 0 0}
+
+canvas.screen{display:block;width:100%;background:#020806;border:1px solid var(--line);border-radius:12px}
+#sonarCanvas{height:240px}
+#sismoCanvas{height:260px}
+#motionCanvas{height:auto;aspect-ratio:4/3;max-height:60vh;object-fit:contain}
+#sparkCanvas{height:80px;margin-top:10px}
+#ppgCanvas{height:200px}
+@media (orientation:landscape){ #sonarCanvas{height:280px} #sismoCanvas{height:320px} }
+
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+button.btn{
+  min-height:var(--tap);padding:10px 20px;border-radius:14px;border:1px solid var(--line);background:#122620;color:var(--fg);
+  font-size:17px;font-weight:600;cursor:pointer;
+}
+button.btn:active{transform:scale(.98)}
+button.btn.primary{background:var(--acc);color:#02140d;border-color:var(--acc)}
+button.btn.danger{background:#3a1414;border-color:#6b2a2a;color:#ffd6d6}
+button.btn:disabled{opacity:.4;cursor:default}
+button.btn.on{background:var(--acc2);color:#02121a;border-color:var(--acc2)}
+
+.field{margin:12px 0}
+.field label{display:flex;justify-content:space-between;font-size:15px;color:var(--muted);margin-bottom:6px}
+.field label b{color:var(--fg);font-variant-numeric:tabular-nums;font-weight:600}
+input[type=range]{width:100%;height:36px;accent-color:var(--acc);margin:0}
+select{width:100%;min-height:var(--tap);border-radius:12px;border:1px solid var(--line);background:#081411;color:var(--fg);font-size:17px;padding:0 12px}
+
+.seg{display:flex;gap:6px;background:#071210;border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:12px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:16px;font-weight:600;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#1a3a30;color:var(--acc)}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}
+.stat{background:#071210;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.stat .k{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.stat .v{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px;line-height:1.1}
+.stat .u{font-size:14px;color:var(--muted);font-weight:400;margin-left:4px}
+
+.indicator{display:flex;align-items:center;justify-content:center;gap:14px;min-height:84px;border-radius:16px;border:1px solid var(--line);background:#071210;margin-top:12px;transition:background .2s,border-color .2s}
+.indicator .txt{font-size:30px;font-weight:700;letter-spacing:.02em}
+.indicator .ico{font-size:30px}
+.indicator.still .txt{color:var(--muted)}
+.indicator.near{border-color:var(--acc);background:rgba(61,255,176,.10)} .indicator.near .txt{color:var(--acc)}
+.indicator.far{border-color:var(--acc2);background:rgba(43,212,255,.10)} .indicator.far .txt{color:var(--acc2)}
+.indicator.alert{border-color:var(--bad);background:rgba(255,107,107,.10)} .indicator.alert .txt{color:var(--bad)}
+
+.meter{height:14px;border-radius:8px;background:#071210;border:1px solid var(--line);overflow:hidden;margin-top:10px;position:relative}
+.meter > i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc2),var(--acc),var(--warn));transition:width .08s linear}
+.meter .tick{position:absolute;top:0;bottom:0;width:2px;background:var(--bad)}
+
+.msg{margin-top:10px;font-size:15px;line-height:1.4;color:var(--muted);min-height:20px}
+.msg.err{color:#ffb3b3}
+.msg.ok{color:var(--acc)}
+
+.log{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto;-webkit-overflow-scrolling:touch;font-variant-numeric:tabular-nums;font-size:15px}
+.log li{display:flex;justify-content:space-between;gap:10px;padding:7px 4px;border-bottom:1px dashed var(--line)}
+.log li .t{color:var(--muted)}
+.log li.empty{color:var(--muted);justify-content:center;border:0}
+
+.videoWrap{position:relative}
+video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:0;top:0}
+.submode{display:none}.submode.active{display:block}
+.toggleRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0;min-height:44px}
+.switch{position:relative;width:60px;height:34px;flex:0 0 auto}
+.switch input{opacity:0;width:0;height:0}
+.switch span{position:absolute;inset:0;border-radius:20px;background:#1a2a26;border:1px solid var(--line);transition:.2s}
+.switch span:before{content:"";position:absolute;width:26px;height:26px;left:3px;top:3px;border-radius:50%;background:#9fbdb1;transition:.2s}
+.switch input:checked + span{background:var(--acc)}
+.switch input:checked + span:before{transform:translateX(26px);background:#02140d}
+.quality{display:inline-block;padding:4px 10px;border-radius:10px;font-size:15px;font-weight:600;border:1px solid var(--line)}
+.quality.weak{color:var(--bad);border-color:var(--bad)}
+.quality.mid{color:var(--warn);border-color:var(--warn)}
+.quality.good{color:var(--acc);border-color:var(--acc)}
+footer{padding:6px 18px 20px;color:var(--muted);font-size:13px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>Laboratório de Sensores <span>experiências para o iPad</span></h1>
+  <div id="clock"></div>
+</header>
+
+<div id="secureBanner" class="banner">
+  Esta página foi aberta sem ligação segura (HTTPS) ou a partir de um ficheiro local. No Safari do iPad, o microfone, a câmara e os sensores de movimento só funcionam em páginas servidas por HTTPS ou em localhost. Abre a página através de um endereço https.
+</div>
+<div id="apiBanner" class="banner"></div>
+
+<nav class="tabs" role="tablist" aria-label="Experiências">
+  <button role="tab" id="tabSonar" aria-controls="panelSonar" aria-selected="false" data-tab="sonar"><span class="n">1</span>Sonar acústico</button>
+  <button role="tab" id="tabSismo" aria-controls="panelSismo" aria-selected="false" data-tab="sismo"><span class="n">2</span>Sismógrafo de mesa</button>
+  <button role="tab" id="tabCam" aria-controls="panelCam" aria-selected="true" data-tab="cam"><span class="n">3</span>Câmara e pulsação</button>
+</nav>
+
+<main>
+<!-- ============ 1. SONAR ============ -->
+<section class="panel" id="panelSonar" role="tabpanel" aria-labelledby="tabSonar">
+  <div class="grid">
+    <div class="card">
+      <h2>Espetro em torno da portadora</h2>
+      <canvas class="screen" id="sonarCanvas"></canvas>
+      <div class="indicator still" id="sonarIndicator"><span class="txt" id="sonarState">Parado</span></div>
+      <div class="meter" id="sonarMeter"><i id="sonarMeterFill"></i><div class="tick" id="sonarMeterTick" style="left:35%"></div></div>
+      <div class="stats">
+        <div class="stat"><div class="k">Intensidade</div><div class="v"><span id="sonarIntensity">0</span><span class="u">%</span></div></div>
+        <div class="stat"><div class="k">A aproximar</div><div class="v"><span id="sonarUpper">0,0</span><span class="u">dB</span></div></div>
+        <div class="stat"><div class="k">A afastar</div><div class="v"><span id="sonarLower">0,0</span><span class="u">dB</span></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Controlos</h2>
+      <div class="controls">
+        <button class="btn primary" id="sonarStart">Iniciar</button>
+        <button class="btn danger" id="sonarStop" disabled>Parar</button>
+        <button class="btn" id="sonarCalibrate" disabled>Calibrar silêncio</button>
+      </div>
+      <div class="field">
+        <label for="sonarFreq">Frequência da portadora</label>
+        <select id="sonarFreq">
+          <option value="17500">17,5 kHz</option>
+          <option value="18500" selected>18,5 kHz</option>
+          <option value="19500">19,5 kHz</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="sonarGain">Volume do tom <b id="sonarGainVal">15 %</b></label>
+        <input type="range" id="sonarGain" min="0" max="60" value="15">
+      </div>
+      <div class="field">
+        <label for="sonarSens">Sensibilidade <b id="sonarSensVal">50</b></label>
+        <input type="range" id="sonarSens" min="1" max="100" value="50">
+      </div>
+      <div class="msg" id="sonarMsg">Toca em Iniciar, pousa o iPad e toca em Calibrar silêncio sem mexeres nada. Depois move a mão devagar junto ao altifalante e ao microfone.</div>
+      <p class="sub">O iPad emite um tom muito agudo e ouve o eco. Se algo se mexe, o eco muda ligeiramente de frequência (efeito Doppler). Usa auscultadores com fios ou baixa o volume se o tom te incomodar; algumas pessoas e animais ouvem estas frequências.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. SISMÓGRAFO ============ -->
+<section class="panel" id="panelSismo" role="tabpanel" aria-labelledby="tabSismo">
+  <div class="grid">
+    <div class="card">
+      <h2>Traço do sismógrafo</h2>
+      <canvas class="screen" id="sismoCanvas"></canvas>
+      <div class="indicator still" id="sismoIndicator"><span class="txt" id="sismoState">Em repouso</span></div>
+      <div class="stats">
+        <div class="stat"><div class="k">Tremor atual</div><div class="v"><span id="sismoValue">0,000</span><span class="u">m/s²</span></div></div>
+        <div class="stat"><div class="k">Pico</div><div class="v"><span id="sismoPeak">0,000</span><span class="u">m/s²</span></div></div>
+        <div class="stat"><div class="k">Limiar</div><div class="v"><span id="sismoThreshold">0,000</span><span class="u">m/s²</span></div></div>
+        <div class="stat"><div class="k">Sensor</div><div class="v" id="sismoSource" style="font-size:17px">-</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Controlos</h2>
+      <div class="controls">
+        <button class="btn primary" id="sismoStart">Iniciar</button>
+        <button class="btn danger" id="sismoStop" disabled>Parar</button>
+        <button class="btn" id="sismoCalibrate" disabled>Calibrar repouso</button>
+        <button class="btn" id="sismoResetPeak">Repor pico</button>
+      </div>
+      <div class="field">
+        <label for="sismoSens">Sensibilidade <b id="sismoSensVal">50</b></label>
+        <input type="range" id="sismoSens" min="1" max="100" value="50">
+      </div>
+      <div class="msg" id="sismoMsg">Pousa o iPad numa mesa firme e toca em Iniciar. O Safari vai pedir autorização para usar os sensores de movimento.</div>
+      <h2 style="margin-top:16px">Registo de vibrações</h2>
+      <ul class="log" id="sismoLog"><li class="empty">Ainda sem eventos</li></ul>
+      <p class="sub">O acelerómetro capta vibrações mínimas da mesa, como batidas, objetos pousados ou passos perto. Os valores são relativos ao ruído de fundo medido na calibração.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. CÂMARA ============ -->
+<section class="panel active" id="panelCam" role="tabpanel" aria-labelledby="tabCam">
+  <div class="grid">
+    <div class="card">
+      <div class="seg" role="group" aria-label="Modo">
+        <button id="modeMotion" aria-pressed="true">Radar de movimento</button>
+        <button id="modePulse" aria-pressed="false">Leitor de pulsação</button>
+      </div>
+      <div class="videoWrap">
+        <video id="camVideo" playsinline webkit-playsinline muted autoplay></video>
+        <div class="submode active" id="subMotion">
+          <canvas class="screen" id="motionCanvas" width="320" height="240"></canvas>
+          <canvas class="screen" id="sparkCanvas"></canvas>
+        </div>
+        <div class="submode" id="subPulse">
+          <canvas class="screen" id="ppgCanvas"></canvas>
+        </div>
+      </div>
+      <div class="indicator still" id="motionIndicator"><span class="txt" id="motionState">Sem sinal</span></div>
+      <div class="stats" id="motionStats">
+        <div class="stat"><div class="k">Movimento</div><div class="v"><span id="motionPct">0,0</span><span class="u">%</span></div></div>
+        <div class="stat"><div class="k">Limiar</div><div class="v"><span id="motionThrVal2">6</span><span class="u">%</span></div></div>
+        <div class="stat"><div class="k">Deteções</div><div class="v" id="motionCount">0</div></div>
+      </div>
+      <div class="stats" id="pulseStats" style="display:none">
+        <div class="stat"><div class="k">Pulsação</div><div class="v"><span id="ppgBpm">-</span><span class="u">bpm</span></div></div>
+        <div class="stat"><div class="k">Qualidade</div><div class="v" style="font-size:18px"><span class="quality weak" id="ppgQuality">Sinal fraco</span></div></div>
+        <div class="stat"><div class="k">Batimentos lidos</div><div class="v" id="ppgBeats">0</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Controlos</h2>
+      <div class="controls">
+        <button class="btn primary" id="camStart">Iniciar</button>
+        <button class="btn danger" id="camStop" disabled>Parar</button>
+        <button class="btn" id="camFacing">Câmara: traseira</button>
+      </div>
+
+      <div class="submode active" id="subMotionCtl">
+        <div class="field">
+          <label for="motionThr">Limiar de movimento <b id="motionThrVal">6 %</b></label>
+          <input type="range" id="motionThr" min="1" max="40" value="6">
+        </div>
+        <div class="toggleRow">
+          <span>Aviso sonoro ao detetar movimento</span>
+          <label class="switch"><input type="checkbox" id="motionBeep"><span></span></label>
+        </div>
+        <h2 style="margin-top:8px">Registo de movimento</h2>
+        <ul class="log" id="motionLog"><li class="empty">Ainda sem deteções</li></ul>
+        <p class="sub">Compara imagens seguidas da câmara e marca a vermelho as zonas que mudaram. Aponta a câmara para a divisão e evita mudanças bruscas de luz.</p>
+      </div>
+
+      <div class="submode" id="subPulseCtl">
+        <div class="seg" role="group" aria-label="Método de pulsação">
+          <button id="ppgFinger" aria-pressed="true">Dedo na câmara</button>
+          <button id="ppgFace" aria-pressed="false">Rosto com luz</button>
+        </div>
+        <button class="btn" id="ppgReset">Recomeçar leitura</button>
+        <p class="sub" id="ppgHint">Tapa a lente da câmara traseira com a ponta do dedo, sem apertar, e fica quieto durante 15 a 20 segundos. Se houver lanterna, é ligada automaticamente.</p>
+        <p class="sub">Estimativa experimental para curiosidade e aprendizagem. Não é um dispositivo médico e não deve ser usada para decisões de saúde.</p>
+      </div>
+
+      <div class="msg" id="camMsg">Escolhe o modo e toca em Iniciar. O Safari vai pedir autorização para usar a câmara.</div>
+    </div>
+  </div>
+</section>
+</main>
+<footer>Tudo corre dentro do iPad. Nenhum som, imagem ou dado sai desta página.</footer>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- utilidades ---------- */
+var $ = function(id){ return document.getElementById(id); };
+var AC = window.AudioContext || window.webkitAudioContext;
+
+function fmtTime(d){
+  d = d || new Date();
+  var p = function(n){ return (n < 10 ? "0" : "") + n; };
+  return p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+}
+function setMsg(id, text, kind){
+  var el = $(id); el.textContent = text;
+  el.className = "msg" + (kind ? " " + kind : "");
+}
+function fitCanvas(c){
+  var r = c.getBoundingClientRect();
+  if (r.width < 2 || r.height < 2) r = { width: 320, height: 200 }; // separador escondido: evita ciclos sem avanço
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+  if (c.width !== w || c.height !== h){ c.width = w; c.height = h; }
+  var ctx = c.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx: ctx, w: r.width, h: r.height };
+}
+function addLog(listId, left, right, max){
+  var ul = $(listId);
+  var empty = ul.querySelector("li.empty"); if (empty) ul.removeChild(empty);
+  var li = document.createElement("li");
+  var a = document.createElement("span"); a.className = "t"; a.textContent = left;
+  var b = document.createElement("span"); b.textContent = right;
+  li.appendChild(a); li.appendChild(b);
+  ul.insertBefore(li, ul.firstChild);
+  while (ul.children.length > (max || 30)) ul.removeChild(ul.lastChild);
+}
+function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+function ptNum(x, d){ return Number(x).toFixed(d).replace(".", ","); }
+function median(arr){
+  if (!arr.length) return 0;
+  var s = arr.slice().sort(function(x, y){ return x - y; });
+  var m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+function stopStream(s){ if (s){ try { s.getTracks().forEach(function(t){ t.stop(); }); } catch(e){} } }
+function mediaError(e){
+  var n = e && e.name ? e.name : "";
+  if (n === "NotAllowedError" || n === "SecurityError") return "A autorização foi recusada. Podes ativá-la nas definições do Safari para este site e tentar de novo.";
+  if (n === "NotFoundError" || n === "OverconstrainedError") return "Não foi encontrado o dispositivo pedido neste iPad.";
+  if (n === "NotReadableError") return "O dispositivo está ocupado por outra app. Fecha as outras apps que usam a câmara ou o microfone.";
+  if (!window.isSecureContext) return "É preciso abrir a página por HTTPS para usar este sensor.";
+  return "Não foi possível iniciar: " + (e && e.message ? e.message : n || "erro desconhecido");
+}
+
+setInterval(function(){ $("clock").textContent = fmtTime() + " (hora do iPad)"; }, 1000);
+$("clock").textContent = fmtTime() + " (hora do iPad)";
+
+if (!window.isSecureContext) $("secureBanner").classList.add("show");
+(function(){
+  var miss = [];
+  if (!AC) miss.push("áudio");
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) miss.push("microfone e câmara");
+  if (!window.DeviceMotionEvent) miss.push("sensores de movimento");
+  if (miss.length){
+    $("apiBanner").textContent = "Este navegador não disponibiliza: " + miss.join(", ") + ". Usa o Safari atualizado no iPad.";
+    $("apiBanner").classList.add("show");
+  }
+})();
+
+/* =========================================================
+   1. SONAR ACÚSTICO
+   ========================================================= */
+var Sonar = {
+  running: false, ctx: null, osc: null, gain: null, analyser: null, stream: null, src: null,
+  raf: 0, freqData: null, sr: 48000, carrier: 18500,
+  baseUp: null, baseLow: null, calibrating: 0, calibUp: [], calibLow: [],
+  smoothUp: 0, smoothLow: 0, state: "Parado", pendingFrames: 0, lastState: "still",
+  lastUi: 0
+};
+Sonar.thresholdDb = function(){
+  var s = +$("sonarSens").value;           // 1..100
+  return 9 - (s - 1) * (7.5 / 99);          // 9 dB (pouco sensível) a 1,5 dB (muito sensível)
+};
+Sonar.start = function(){
+  var self = this;
+  if (self.running) return;
+  if (!AC){ setMsg("sonarMsg", "Este navegador não suporta áudio web.", "err"); return; }
+  // Criado e retomado dentro do gesto do utilizador (obrigatório no Safari do iPad)
+  try {
+    if (!self.ctx || self.ctx.state === "closed") self.ctx = new AC();
+  } catch(e){ setMsg("sonarMsg", "Não foi possível criar o áudio.", "err"); return; }
+  var resumed = self.ctx.resume ? self.ctx.resume() : Promise.resolve();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    setMsg("sonarMsg", "O microfone não está disponível. Abre a página por HTTPS no Safari.", "err"); return;
+  }
+  $("sonarStart").disabled = true;
+  setMsg("sonarMsg", "A pedir acesso ao microfone...");
+  var gum = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false })
+    .catch(function(){ return navigator.mediaDevices.getUserMedia({ audio: true }); });
+  Promise.all([Promise.resolve(resumed).catch(function(){}), gum]).then(function(res){
+    if (!self.ctx){ stopStream(res[1]); return; }
+    self.stream = res[1];
+    self.sr = self.ctx.sampleRate;
+    self.carrier = +$("sonarFreq").value;
+    if (self.carrier + 350 > self.sr / 2){
+      setMsg("sonarMsg", "A taxa de amostragem (" + self.sr + " Hz) não chega para esta portadora. Escolhe uma frequência mais baixa.", "err");
+      self.stop(); return;
+    }
+    self.src = self.ctx.createMediaStreamSource(self.stream);
+    self.analyser = self.ctx.createAnalyser();
+    self.analyser.fftSize = 16384;
+    self.analyser.smoothingTimeConstant = 0.25;
+    self.analyser.minDecibels = -120;
+    self.analyser.maxDecibels = -10;
+    self.src.connect(self.analyser);
+    self.freqData = new Float32Array(self.analyser.frequencyBinCount);
+
+    self.osc = self.ctx.createOscillator();
+    self.osc.type = "sine";
+    self.osc.frequency.value = self.carrier;
+    self.gain = self.ctx.createGain();
+    self.gain.gain.value = 0;
+    self.osc.connect(self.gain); self.gain.connect(self.ctx.destination);
+    self.osc.start();
+    self.gain.gain.setTargetAtTime((+$("sonarGain").value) / 100, self.ctx.currentTime, 0.05);
+
+    self.baseUp = null; self.baseLow = null;
+    self.calibUp = []; self.calibLow = []; self.calibrating = 0;
+    self.smoothUp = 0; self.smoothLow = 0; self.pendingFrames = 0; self.lastState = "still";
+    self.running = true;
+    $("sonarStop").disabled = false; $("sonarCalibrate").disabled = false;
+    $("sonarFreq").disabled = true;
+    var t = self.stream.getAudioTracks()[0];
+    var st = t && t.getSettings ? t.getSettings() : {};
+    var note = (st.echoCancellation || st.noiseSuppression || st.autoGainControl) ? " Atenção: o sistema pode estar a filtrar o som do microfone." : "";
+    setMsg("sonarMsg", "A emitir a " + (self.carrier / 1000).toFixed(1).replace(".", ",") + " kHz. A calibrar o silêncio automaticamente, não mexas nada durante 2 segundos." + note, "ok");
+    self.calibrating = 1; // calibração automática inicial
+    self.loop();
+  }).catch(function(e){
+    setMsg("sonarMsg", mediaError(e), "err");
+    self.stop();
+  });
+};
+Sonar.stop = function(){
+  var self = this;
+  self.running = false;
+  if (self.raf){ cancelAnimationFrame(self.raf); self.raf = 0; }
+  if (self.gain && self.ctx){ try { self.gain.gain.setTargetAtTime(0, self.ctx.currentTime, 0.02); } catch(e){} }
+  var osc = self.osc, g = self.gain, src = self.src, an = self.analyser;
+  setTimeout(function(){
+    try { if (osc) osc.stop(); } catch(e){}
+    try { if (osc) osc.disconnect(); if (g) g.disconnect(); if (src) src.disconnect(); if (an) an.disconnect(); } catch(e){}
+  }, 80);
+  self.osc = null; self.gain = null; self.src = null; self.analyser = null;
+  stopStream(self.stream); self.stream = null;
+  if (self.ctx){ var c = self.ctx; self.ctx = null; setTimeout(function(){ try { c.close(); } catch(e){} }, 120); }
+  $("sonarStart").disabled = false; $("sonarStop").disabled = true; $("sonarCalibrate").disabled = true;
+  $("sonarFreq").disabled = false;
+  $("sonarState").textContent = "Parado"; $("sonarIndicator").className = "indicator still";
+  $("sonarMeterFill").style.width = "0%";
+  $("sonarIntensity").textContent = "0"; $("sonarUpper").textContent = "0.0"; $("sonarLower").textContent = "0.0";
+  self.drawIdle();
+};
+Sonar.binOf = function(f){ return f * this.analyser.fftSize / this.sr; };
+Sonar.bandPower = function(f1, f2){
+  var d = this.freqData;
+  var a = Math.max(0, Math.ceil(this.binOf(f1))), b = Math.min(d.length - 1, Math.floor(this.binOf(f2)));
+  var sum = 0, n = 0;
+  for (var i = a; i <= b; i++){ var db = d[i]; if (!isFinite(db)) db = -140; sum += Math.pow(10, db / 10); n++; }
+  return n ? sum / n : 1e-14;
+};
+Sonar.loop = function(){
+  var self = Sonar;
+  if (!self.running) return;
+  self.analyser.getFloatFrequencyData(self.freqData);
+  var c = self.carrier;
+  // bandas laterais: 25 a 300 Hz acima e abaixo da portadora (evita a própria portadora e a fuga espetral)
+  var up = self.bandPower(c + 25, c + 300);
+  var low = self.bandPower(c - 300, c - 25);
+  var upDb = 10 * Math.log10(up), lowDb = 10 * Math.log10(low);
+
+  if (self.calibrating){
+    self.calibUp.push(upDb); self.calibLow.push(lowDb);
+    if (self.calibUp.length >= 90){
+      self.baseUp = median(self.calibUp); self.baseLow = median(self.calibLow);
+      self.calibrating = 0; self.calibUp = []; self.calibLow = [];
+      setMsg("sonarMsg", "Silêncio calibrado. Move a mão devagar junto ao iPad.", "ok");
+    }
+  } else if (self.baseUp === null){
+    self.baseUp = upDb; self.baseLow = lowDb;
+  }
+  var exUp = self.baseUp === null ? 0 : upDb - self.baseUp;
+  var exLow = self.baseLow === null ? 0 : lowDb - self.baseLow;
+  self.smoothUp += (exUp - self.smoothUp) * 0.25;
+  self.smoothLow += (exLow - self.smoothLow) * 0.25;
+
+  var thr = self.thresholdDb();
+  var u = self.smoothUp, l = self.smoothLow;
+  var next = "still";
+  if (!self.calibrating){
+    if (u > thr && u - l > 1.0) next = "near";
+    else if (l > thr && l - u > 1.0) next = "far";
+    else if (Math.max(u, l) > thr + 1.5) next = u >= l ? "near" : "far";
+  }
+  if (next === self.lastState) self.pendingFrames = 0;
+  else { self.pendingFrames++; if (self.pendingFrames >= 4 || next === "still" && self.pendingFrames >= 8){ self.lastState = next; self.pendingFrames = 0; } }
+
+  self.draw();
+  var now = performance.now();
+  if (now - self.lastUi > 90){
+    self.lastUi = now;
+    var label = self.calibrating ? "A calibrar" : (self.lastState === "near" ? "A aproximar" : self.lastState === "far" ? "A afastar" : "Parado");
+    $("sonarState").textContent = label;
+    $("sonarIndicator").className = "indicator " + (self.calibrating ? "still" : self.lastState);
+    var inten = clamp(Math.max(u, l) / (thr * 3) * 100, 0, 100);
+    $("sonarMeterFill").style.width = inten.toFixed(0) + "%";
+    $("sonarMeterTick").style.left = (100 / 3).toFixed(1) + "%";
+    $("sonarIntensity").textContent = inten.toFixed(0);
+    $("sonarUpper").textContent = ptNum(Math.max(0, u), 1);
+    $("sonarLower").textContent = ptNum(Math.max(0, l), 1);
+  }
+  self.raf = requestAnimationFrame(self.loop);
+};
+Sonar.drawIdle = function(){
+  var f = fitCanvas($("sonarCanvas")), ctx = f.ctx, w = f.w, h = f.h;
+  ctx.fillStyle = "#020806"; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = "rgba(61,255,176,.12)"; ctx.lineWidth = 1;
+  for (var i = 1; i < 6; i++){ var y = h * i / 6; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+  ctx.fillStyle = "#5f8a7a"; ctx.font = "15px -apple-system, sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("Toca em Iniciar para ver o espetro", w / 2, h / 2);
+};
+Sonar.draw = function(){
+  var self = this;
+  var f = fitCanvas($("sonarCanvas")), ctx = f.ctx, w = f.w, h = f.h;
+  var c = self.carrier, span = 420;
+  var d = self.freqData;
+  var b1 = Math.floor(self.binOf(c - span)), b2 = Math.ceil(self.binOf(c + span));
+  var minDb = -30, maxDb = -130;
+  for (var i = b1; i <= b2; i++){ if (d[i] > minDb) minDb = d[i]; if (d[i] < maxDb) maxDb = d[i]; }
+  var top = Math.min(0, minDb + 8), bot = Math.max(-140, Math.min(maxDb - 4, top - 50));
+  var xOf = function(fr){ return (fr - (c - span)) / (2 * span) * w; };
+  var yOf = function(db){ return h - (db - bot) / (top - bot) * (h - 22) - 4; };
+
+  ctx.fillStyle = "#020806"; ctx.fillRect(0, 0, w, h);
+  // zonas das bandas laterais
+  ctx.fillStyle = "rgba(43,212,255,.07)"; ctx.fillRect(xOf(c - 300), 0, xOf(c - 25) - xOf(c - 300), h);
+  ctx.fillStyle = "rgba(61,255,176,.07)"; ctx.fillRect(xOf(c + 25), 0, xOf(c + 300) - xOf(c + 25), h);
+
+  ctx.font = "12px -apple-system, sans-serif"; ctx.textAlign = "center";
+  ctx.strokeStyle = "rgba(255,255,255,.06)";
+  for (var off = -400; off <= 400; off += 100){
+    var x = xOf(c + off);
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    ctx.fillStyle = "#5f8a7a";
+    ctx.fillText((off > 0 ? "+" : "") + off, x, h - 6);
+  }
+  // portadora
+  var xc = xOf(c);
+  ctx.strokeStyle = "rgba(255,200,87,.6)"; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(xc, 0); ctx.lineTo(xc, h); ctx.stroke(); ctx.setLineDash([]);
+
+  // linha de base
+  if (self.baseUp !== null){
+    ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.setLineDash([2, 5]);
+    ctx.beginPath(); ctx.moveTo(xOf(c - 300), yOf(self.baseLow)); ctx.lineTo(xOf(c - 25), yOf(self.baseLow)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xOf(c + 25), yOf(self.baseUp)); ctx.lineTo(xOf(c + 300), yOf(self.baseUp)); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // espetro
+  ctx.beginPath();
+  var first = true;
+  for (var k = b1; k <= b2; k++){
+    var fr = k * self.sr / self.analyser.fftSize;
+    var xx = xOf(fr), yy = yOf(isFinite(d[k]) ? d[k] : -140);
+    if (first){ ctx.moveTo(xx, yy); first = false; } else ctx.lineTo(xx, yy);
+  }
+  ctx.strokeStyle = "#3dffb0"; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.lineTo(xOf(c + span), h); ctx.lineTo(xOf(c - span), h); ctx.closePath();
+  var g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, "rgba(61,255,176,.25)"); g.addColorStop(1, "rgba(61,255,176,0)");
+  ctx.fillStyle = g; ctx.fill();
+
+  ctx.font = "13px -apple-system, sans-serif";
+  ctx.fillStyle = "#2bd4ff"; ctx.textAlign = "left"; ctx.fillText("A afastar", 8, 18);
+  ctx.fillStyle = "#3dffb0"; ctx.textAlign = "right"; ctx.fillText("A aproximar", w - 8, 18);
+  ctx.fillStyle = "#ffc857"; ctx.textAlign = "center"; ctx.fillText((c / 1000).toFixed(1).replace(".", ",") + " kHz", xc, 18);
+};
+
+$("sonarStart").addEventListener("click", function(){ Sonar.start(); });
+$("sonarStop").addEventListener("click", function(){ Sonar.stop(); setMsg("sonarMsg", "Sonar parado."); });
+$("sonarCalibrate").addEventListener("click", function(){
+  if (!Sonar.running) return;
+  Sonar.calibUp = []; Sonar.calibLow = []; Sonar.calibrating = 1;
+  setMsg("sonarMsg", "A calibrar o silêncio, não mexas nada...");
+});
+$("sonarGain").addEventListener("input", function(){
+  $("sonarGainVal").textContent = this.value + " %";
+  if (Sonar.gain && Sonar.ctx) Sonar.gain.gain.setTargetAtTime((+this.value) / 100, Sonar.ctx.currentTime, 0.03);
+});
+$("sonarSens").addEventListener("input", function(){ $("sonarSensVal").textContent = this.value; });
+
+/* =========================================================
+   2. SISMÓGRAFO DE MESA
+   ========================================================= */
+var Sismo = {
+  running: false, starting: false, trace: [], maxPts: 600, value: 0, peak: 0, floor: 0.01,
+  grav: null, hp: { x: 0, y: 0, z: 0 }, prev: null, useLinear: null, calibBuf: null,
+  env: 0, lastEvent: 0, events: 0, lastSample: 0, redraw: 0, gotData: false, watchdog: 0
+};
+Sismo.handler = function(e){
+  var s = Sismo;
+  if (!s.running) return;
+  var ax, ay, az, lin = e.acceleration, g = e.accelerationIncludingGravity;
+  var linOk = !!(lin && typeof lin.x === "number" && typeof lin.y === "number" && typeof lin.z === "number");
+  var gravOk = !!(g && typeof g.x === "number" && typeof g.y === "number" && typeof g.z === "number");
+  // No iPhone e no iPad, event.acceleration vem muitas vezes sempre a zero; nesse caso usa-se a aceleração com gravidade filtrada.
+  if (linOk && (lin.x !== 0 || lin.y !== 0 || lin.z !== 0)) s.linSeen = true;
+  if (linOk && (s.linSeen || !gravOk)){
+    ax = lin.x; ay = lin.y; az = lin.z; s.useLinear = true;
+  } else {
+    if (!gravOk){ return; }
+    s.useLinear = false;
+    var gx = g.x || 0, gy = g.y || 0, gz = g.z || 0;
+    if (!s.grav) s.grav = { x: gx, y: gy, z: gz };
+    var a = 0.92; // passa-baixo lento para estimar a gravidade
+    s.grav.x = a * s.grav.x + (1 - a) * gx;
+    s.grav.y = a * s.grav.y + (1 - a) * gy;
+    s.grav.z = a * s.grav.z + (1 - a) * gz;
+    ax = gx - s.grav.x; ay = gy - s.grav.y; az = gz - s.grav.z; // passa-alto
+  }
+  s.gotData = true;
+  $("sismoSource").textContent = s.useLinear ? "Aceleração linear" : "Com filtro de gravidade";
+  var mag = Math.sqrt(ax * ax + ay * ay + az * az);
+  // remove o ruído de fundo lento
+  s.env += (mag - s.env) * 0.5;
+  var v = s.env;
+  s.value = v;
+  if (s.calibBuf){
+    s.calibBuf.push(v);
+    if (s.calibBuf.length >= 60){
+      s.floor = Math.max(0.002, median(s.calibBuf) * 1.5);
+      s.calibBuf = null; s.peak = 0;
+      setMsg("sismoMsg", "Repouso calibrado. O limiar adapta-se ao ruído da mesa.", "ok");
+    }
+  }
+  var rel = Math.max(0, v - s.floor * 0.5);
+  if (rel > s.peak) s.peak = rel;
+  var signed = rel * ((ax + ay + az) >= 0 ? 1 : -1);
+  s.trace.push(signed);
+  if (s.trace.length > s.maxPts) s.trace.shift();
+
+  var thr = s.threshold();
+  var now = Date.now();
+  if (!s.calibBuf && rel > thr && now - s.lastEvent > 700){
+    s.lastEvent = now; s.events++;
+    addLog("sismoLog", fmtTime(), ptNum(rel, 3) + " m/s²");
+    s.flash = 8;
+  }
+};
+Sismo.threshold = function(){
+  var sens = +$("sismoSens").value; // 1..100
+  var mult = 12 * Math.pow(1.3 / 12, (sens - 1) / 99); // 12x a 1,3x o ruído de fundo
+  return Math.max(0.004, this.floor * mult);
+};
+Sismo.start = function(){
+  var s = this;
+  if (s.running || s.starting) return;
+  if (!window.DeviceMotionEvent){ setMsg("sismoMsg", "Este navegador não dá acesso aos sensores de movimento.", "err"); return; }
+  s.starting = true;
+  var go = function(){
+    s.starting = false;
+    s.running = true; s.trace = []; s.peak = 0; s.grav = null; s.gotData = false; s.useLinear = null; s.linSeen = false;
+    s.calibBuf = []; // calibração automática inicial
+    window.addEventListener("devicemotion", s.handler);
+    $("sismoStart").disabled = true; $("sismoStop").disabled = false; $("sismoCalibrate").disabled = false;
+    setMsg("sismoMsg", "A ler o acelerómetro. A calibrar o repouso, deixa o iPad quieto...");
+    s.watchdog = setTimeout(function(){
+      if (s.running && !s.gotData) setMsg("sismoMsg", "Não chegaram dados do acelerómetro. Confirma que a autorização de movimento foi dada e que o iPad não está em modo de baixo consumo com restrições.", "err");
+    }, 2500);
+    s.drawLoop();
+  };
+  if (typeof DeviceMotionEvent.requestPermission === "function"){
+    // tem de ser chamado diretamente no gesto do utilizador (iOS 13+)
+    DeviceMotionEvent.requestPermission().then(function(state){
+      if (state === "granted") go();
+      else { s.starting = false; setMsg("sismoMsg", "A autorização para os sensores de movimento foi recusada. Podes ativá-la em Definições, Safari, Movimento e Orientação.", "err"); }
+    }).catch(function(e){
+      s.starting = false; setMsg("sismoMsg", "Não foi possível pedir a autorização de movimento: " + (e && e.message ? e.message : "erro"), "err");
+    });
+  } else go();
+};
+Sismo.stop = function(){
+  var s = this;
+  s.running = false;
+  window.removeEventListener("devicemotion", s.handler);
+  if (s.redraw){ cancelAnimationFrame(s.redraw); s.redraw = 0; }
+  if (s.watchdog){ clearTimeout(s.watchdog); s.watchdog = 0; }
+  $("sismoStart").disabled = false; $("sismoStop").disabled = true; $("sismoCalibrate").disabled = true;
+  $("sismoState").textContent = "Em repouso"; $("sismoIndicator").className = "indicator still";
+  s.draw();
+};
+Sismo.drawLoop = function(){
+  var s = Sismo;
+  if (!s.running) return;
+  // empurra amostras mesmo sem eventos novos? não: o traço anda ao ritmo do sensor
+  s.draw();
+  var rel = Math.max(0, s.value - s.floor * 0.5);
+  $("sismoValue").textContent = ptNum(rel, 3);
+  $("sismoPeak").textContent = ptNum(s.peak, 3);
+  $("sismoThreshold").textContent = ptNum(s.threshold(), 3);
+  var vibrating = rel > s.threshold() || Date.now() - s.lastEvent < 600;
+  $("sismoState").textContent = s.calibBuf ? "A calibrar" : (vibrating ? "Vibração detetada" : "Em repouso");
+  $("sismoIndicator").className = "indicator " + (vibrating && !s.calibBuf ? "alert" : "still");
+  s.redraw = requestAnimationFrame(s.drawLoop);
+};
+Sismo.draw = function(){
+  var s = this;
+  var f = fitCanvas($("sismoCanvas")), ctx = f.ctx, w = f.w, h = f.h;
+  ctx.fillStyle = "#020806"; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = "rgba(61,255,176,.10)"; ctx.lineWidth = 1;
+  for (var gx = 0; gx <= w; gx += Math.max(1, w / 10)){ ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+  for (var gy = 0; gy <= h; gy += Math.max(1, h / 6)){ ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+  var mid = h / 2;
+  ctx.strokeStyle = "rgba(255,255,255,.2)"; ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(w, mid); ctx.stroke();
+
+  var thr = s.threshold();
+  var scale = (h / 2 - 10) / Math.max(thr * 4, s.peak * 1.2, 0.02);
+  // linhas do limiar
+  ctx.strokeStyle = "rgba(255,107,107,.8)"; ctx.setLineDash([6, 5]); ctx.lineWidth = 1.2;
+  var yt = mid - thr * scale, yb = mid + thr * scale;
+  ctx.beginPath(); ctx.moveTo(0, yt); ctx.lineTo(w, yt); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, yb); ctx.lineTo(w, yb); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "rgba(255,107,107,.9)"; ctx.font = "12px -apple-system, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText("limiar", 6, yt - 4);
+
+  var n = s.trace.length;
+  if (n > 1){
+    ctx.beginPath();
+    for (var i = 0; i < n; i++){
+      var x = w - (n - 1 - i) * (w / s.maxPts);
+      var y = clamp(mid - s.trace[i] * scale, 2, h - 2);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = "#3dffb0"; ctx.lineWidth = 1.8; ctx.stroke();
+  } else {
+    ctx.fillStyle = "#5f8a7a"; ctx.font = "15px -apple-system, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(s.running ? "À espera de dados do sensor" : "Toca em Iniciar para ler o acelerómetro", w / 2, mid - 18);
+  }
+};
+$("sismoStart").addEventListener("click", function(){ Sismo.start(); });
+$("sismoStop").addEventListener("click", function(){ Sismo.stop(); setMsg("sismoMsg", "Sismógrafo parado."); });
+$("sismoCalibrate").addEventListener("click", function(){
+  if (!Sismo.running) return;
+  Sismo.calibBuf = []; setMsg("sismoMsg", "A calibrar o repouso, deixa o iPad quieto...");
+});
+$("sismoResetPeak").addEventListener("click", function(){ Sismo.peak = 0; $("sismoPeak").textContent = "0,000"; });
+$("sismoSens").addEventListener("input", function(){ $("sismoSensVal").textContent = this.value; });
+
+/* =========================================================
+   3. CÂMARA: MOVIMENTO E PULSAÇÃO
+   ========================================================= */
+var Cam = {
+  running: false, starting: false, stream: null, facing: "environment", mode: "motion", ppgMode: "finger",
+  raf: 0, rvfc: false, token: 0,
+  // movimento
+  off: document.createElement("canvas"), prev: null, spark: [], motionEvents: 0, lastMotionLog: 0, wasMoving: false,
+  beepCtx: null, lastBeep: 0,
+  // ppg
+  ppg: [], ppgTimes: [], peaks: [], lastPeakT: 0, bpm: 0, frames: 0, torchOn: false
+};
+Cam.off.width = 80; Cam.off.height = 60;
+
+Cam.start = function(){
+  var c = this;
+  if (c.running || c.starting) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    setMsg("camMsg", "A câmara não está disponível. Abre a página por HTTPS no Safari.", "err"); return;
+  }
+  c.starting = true;
+  $("camStart").disabled = true;
+  setMsg("camMsg", "A pedir acesso à câmara...");
+  var myToken = ++c.token;
+  // desbloqueia áudio do aviso sonoro dentro do gesto
+  if ($("motionBeep").checked) c.ensureBeepCtx();
+  var cons = { video: { facingMode: { ideal: c.facing }, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, audio: false };
+  navigator.mediaDevices.getUserMedia(cons).catch(function(e){
+    if (e && (e.name === "OverconstrainedError" || e.name === "NotFoundError")) return navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    throw e;
+  }).then(function(stream){
+    if (myToken !== c.token){ stopStream(stream); return; }
+    c.stream = stream;
+    var v = $("camVideo");
+    v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", "");
+    v.muted = true; v.playsInline = true;
+    v.srcObject = stream;
+    var p = v.play();
+    if (p && p.catch) p.catch(function(){});
+    c.starting = false; c.running = true;
+    c.resetMotion(); c.resetPpg();
+    $("camStop").disabled = false;
+    var tr = stream.getVideoTracks()[0];
+    var st = tr && tr.getSettings ? tr.getSettings() : {};
+    if (st.facingMode) c.facing = st.facingMode;
+    c.updateFacingLabel();
+    setMsg("camMsg", "Câmara ativa.", "ok");
+    if (c.mode === "pulse" && c.ppgMode === "finger") c.setTorch(true);
+    c.schedule();
+  }).catch(function(e){
+    c.starting = false;
+    $("camStart").disabled = false;
+    setMsg("camMsg", mediaError(e), "err");
+  });
+};
+Cam.stop = function(){
+  var c = this;
+  c.token++;
+  c.running = false; c.starting = false;
+  if (c.raf){ if (c.rvfc && $("camVideo").cancelVideoFrameCallback) $("camVideo").cancelVideoFrameCallback(c.raf); else cancelAnimationFrame(c.raf); c.raf = 0; }
+  c.setTorch(false);
+  stopStream(c.stream); c.stream = null;
+  var v = $("camVideo"); try { v.pause(); } catch(e){} v.srcObject = null;
+  if (c.beepCtx){ try { c.beepCtx.close(); } catch(e){} c.beepCtx = null; }
+  $("camStart").disabled = false; $("camStop").disabled = true;
+  $("motionState").textContent = "Sem sinal"; $("motionIndicator").className = "indicator still";
+  $("motionPct").textContent = "0,0";
+  c.prev = null;
+  c.drawMotionIdle(); c.drawPpg();
+};
+Cam.schedule = function(){
+  var c = this;
+  if (!c.running) return;
+  var v = $("camVideo");
+  var cb = function(){ c.frame(); c.schedule(); };
+  if (v.requestVideoFrameCallback){ c.rvfc = true; c.raf = v.requestVideoFrameCallback(cb); }
+  else { c.rvfc = false; c.raf = requestAnimationFrame(cb); }
+};
+Cam.updateFacingLabel = function(){
+  $("camFacing").textContent = "Câmara: " + (this.facing === "user" ? "frontal" : "traseira");
+};
+Cam.switchFacing = function(){
+  var c = this;
+  c.facing = c.facing === "user" ? "environment" : "user";
+  c.updateFacingLabel();
+  if (c.running){
+    c.stop();
+    setMsg("camMsg", "A mudar de câmara...");
+    c.start();
+  }
+};
+Cam.setTorch = function(on){
+  var c = this;
+  if (!c.stream) return Promise.resolve(false);
+  var tr = c.stream.getVideoTracks()[0];
+  if (!tr || !tr.getCapabilities) return Promise.resolve(false);
+  try {
+    var caps = tr.getCapabilities();
+    if (!caps || !caps.torch) return Promise.resolve(false);
+    return tr.applyConstraints({ advanced: [{ torch: !!on }] }).then(function(){ c.torchOn = !!on; return true; }).catch(function(){ return false; });
+  } catch(e){ return Promise.resolve(false); }
+};
+Cam.ensureBeepCtx = function(){
+  if (!AC) return;
+  try { if (!this.beepCtx || this.beepCtx.state === "closed") this.beepCtx = new AC(); if (this.beepCtx.state === "suspended") this.beepCtx.resume(); } catch(e){}
+};
+Cam.beep = function(){
+  var c = this;
+  if (!$("motionBeep").checked || !c.beepCtx) return;
+  var now = c.beepCtx.currentTime;
+  if (Date.now() - c.lastBeep < 900) return;
+  c.lastBeep = Date.now();
+  var o = c.beepCtx.createOscillator(), g = c.beepCtx.createGain();
+  o.frequency.value = 880; g.gain.setValueAtTime(0.0001, now);
+  g.gain.exponentialRampToValueAtTime(0.2, now + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+  o.connect(g); g.connect(c.beepCtx.destination); o.start(now); o.stop(now + 0.2);
+};
+
+/* --- radar de movimento --- */
+Cam.resetMotion = function(){ this.prev = null; this.spark = []; this.wasMoving = false; this.warm = 15; };
+Cam.drawMotionIdle = function(){
+  var cv = $("motionCanvas"), ctx = cv.getContext("2d");
+  ctx.fillStyle = "#020806"; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.strokeStyle = "rgba(61,255,176,.25)"; ctx.lineWidth = 1;
+  for (var r = 30; r < 200; r += 40){ ctx.beginPath(); ctx.arc(cv.width / 2, cv.height, r * 1.4, Math.PI, 2 * Math.PI); ctx.stroke(); }
+  ctx.fillStyle = "#5f8a7a"; ctx.font = "12px -apple-system, sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("Toca em Iniciar para ligar a câmara", cv.width / 2, cv.height / 2);
+  this.drawSpark();
+};
+Cam.motionFrame = function(){
+  var c = this, v = $("camVideo");
+  if (!v.videoWidth) return;
+  var ow = c.off.width, oh = c.off.height;
+  var octx = c.off.getContext("2d", { willReadFrequently: true });
+  octx.drawImage(v, 0, 0, ow, oh);
+  var img = octx.getImageData(0, 0, ow, oh).data;
+  var n = ow * oh, gray = new Float32Array(n);
+  for (var i = 0, j = 0; i < n; i++, j += 4) gray[i] = 0.299 * img[j] + 0.587 * img[j + 1] + 0.114 * img[j + 2];
+
+  var cv = $("motionCanvas");
+  var vw = v.videoWidth, vh = v.videoHeight;
+  var targetW = 480, targetH = Math.round(targetW * vh / vw);
+  if (cv.width !== targetW || cv.height !== targetH){ cv.width = targetW; cv.height = targetH; }
+  var ctx = cv.getContext("2d");
+  var mirror = c.facing === "user";
+  ctx.save();
+  if (mirror){ ctx.translate(cv.width, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(v, 0, 0, cv.width, cv.height);
+  ctx.restore();
+
+  var changed = 0, cx = 0, cy = 0;
+  if (c.prev){
+    var diffThr = 22;
+    var sx = cv.width / ow, sy = cv.height / oh;
+    ctx.fillStyle = "rgba(255,80,80,.55)";
+    for (var y = 0; y < oh; y++){
+      for (var x = 0; x < ow; x++){
+        var k = y * ow + x;
+        if (Math.abs(gray[k] - c.prev[k]) > diffThr){
+          changed++; cx += x; cy += y;
+          var dx = mirror ? (ow - 1 - x) * sx : x * sx;
+          ctx.fillRect(dx, y * sy, sx + 0.5, sy + 0.5);
+        }
+      }
+    }
+  }
+  c.prev = gray;
+  if (c.warm > 0){ c.warm--; changed = 0; }
+
+  // sobreposição tipo radar
+  ctx.strokeStyle = "rgba(61,255,176,.35)"; ctx.lineWidth = 1;
+  var rx = cv.width / 2, ry = cv.height;
+  for (var r = 1; r <= 3; r++){ ctx.beginPath(); ctx.arc(rx, ry, cv.height * r / 3.2, Math.PI, 2 * Math.PI); ctx.stroke(); }
+  var ang = Math.PI + ((performance.now() / 2500) % 1) * Math.PI;
+  ctx.strokeStyle = "rgba(61,255,176,.7)"; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(ang) * cv.height, ry + Math.sin(ang) * cv.height); ctx.stroke();
+
+  var pct = changed / n * 100;
+  if (changed > 0){
+    cx /= changed; cy /= changed;
+    var px = mirror ? cv.width - (cx + 0.5) / ow * cv.width : (cx + 0.5) / ow * cv.width;
+    var py = (cy + 0.5) / oh * cv.height;
+    ctx.strokeStyle = "#ffc857"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(px, py, 16, 0, 2 * Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px - 24, py); ctx.lineTo(px + 24, py); ctx.moveTo(px, py - 24); ctx.lineTo(px, py + 24); ctx.stroke();
+  }
+  var thr = +$("motionThr").value;
+  var moving = pct >= thr;
+  ctx.fillStyle = moving ? "#ff6b6b" : "#3dffb0"; ctx.font = "bold 16px -apple-system, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText(ptNum(pct, 1) + " %", 10, 24);
+
+  $("motionPct").textContent = ptNum(pct, 1);
+  $("motionState").textContent = c.warm > 0 ? "A estabilizar" : (moving ? "Movimento detetado" : "Sem movimento");
+  $("motionIndicator").className = "indicator " + (moving ? "alert" : "still");
+
+  c.spark.push(pct); if (c.spark.length > 240) c.spark.shift();
+  c.drawSpark();
+
+  var now = Date.now();
+  if (moving && (!c.wasMoving || now - c.lastMotionLog > 3000)){
+    c.lastMotionLog = now; c.motionEvents++;
+    $("motionCount").textContent = c.motionEvents;
+    addLog("motionLog", fmtTime(), ptNum(pct, 1) + " %");
+    c.beep();
+  }
+  c.wasMoving = moving;
+};
+Cam.drawSpark = function(){
+  var c = this;
+  var f = fitCanvas($("sparkCanvas")), ctx = f.ctx, w = f.w, h = f.h;
+  ctx.fillStyle = "#020806"; ctx.fillRect(0, 0, w, h);
+  var thr = +$("motionThr").value, maxV = 40;
+  var yOf = function(v){ return h - 4 - clamp(v, 0, maxV) / maxV * (h - 8); };
+  ctx.strokeStyle = "rgba(255,107,107,.8)"; ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.moveTo(0, yOf(thr)); ctx.lineTo(w, yOf(thr)); ctx.stroke(); ctx.setLineDash([]);
+  var n = c.spark.length;
+  if (n > 1){
+    ctx.beginPath();
+    for (var i = 0; i < n; i++){ var x = w - (n - 1 - i) * (w / 240); var y = yOf(c.spark[i]); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+    ctx.strokeStyle = "#2bd4ff"; ctx.lineWidth = 1.6; ctx.stroke();
+  }
+  ctx.fillStyle = "#5f8a7a"; ctx.font = "11px -apple-system, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText("Atividade recente", 6, 13);
+};
+
+/* --- pulsação PPG --- */
+Cam.resetPpg = function(){
+  var c = this;
+  c.ppg = []; c.ppgTimes = []; c.peaks = []; c.lastPeakT = 0; c.bpm = 0; c.ppgStart = performance.now();
+  c.dc = null; $("ppgBpm").textContent = "-"; $("ppgBeats").textContent = "0";
+  c.setQuality("Sinal fraco");
+};
+Cam.setQuality = function(q){
+  var el = $("ppgQuality"); el.textContent = q;
+  el.className = "quality " + (q === "Estável" ? "good" : q === "A estabilizar" ? "mid" : "weak");
+};
+Cam.ppgFrame = function(){
+  var c = this, v = $("camVideo");
+  if (!v.videoWidth) return;
+  var ow = c.off.width, oh = c.off.height;
+  var octx = c.off.getContext("2d", { willReadFrequently: true });
+  octx.drawImage(v, 0, 0, ow, oh);
+  var img = octx.getImageData(0, 0, ow, oh).data;
+  var finger = c.ppgMode === "finger";
+  var sum = 0, cnt = 0, bright = 0;
+  var x0 = finger ? 0 : Math.floor(ow * 0.25), x1 = finger ? ow : Math.ceil(ow * 0.75);
+  var y0 = finger ? 0 : Math.floor(oh * 0.15), y1 = finger ? oh : Math.ceil(oh * 0.85);
+  for (var y = y0; y < y1; y++){
+    for (var x = x0; x < x1; x++){
+      var j = (y * ow + x) * 4;
+      sum += finger ? img[j] : img[j + 1];
+      bright += (img[j] + img[j + 1] + img[j + 2]) / 3;
+      cnt++;
+    }
+  }
+  var val = sum / cnt; bright /= cnt;
+  var t = performance.now();
+  // remoção de tendência: componente contínua lenta
+  if (c.dc === null) c.dc = val;
+  c.dc += (val - c.dc) * 0.04;
+  var ac = val - c.dc;
+  c.ppg.push(ac); c.ppgTimes.push(t);
+  while (c.ppgTimes.length && t - c.ppgTimes[0] > 12000){ c.ppg.shift(); c.ppgTimes.shift(); }
+
+  // suavização (~5 amostras)
+  var n = c.ppg.length;
+  var sm = new Float32Array(n);
+  for (var i = 0; i < n; i++){
+    var s = 0, m = 0;
+    for (var k = -2; k <= 2; k++){ var q = i + k; if (q >= 0 && q < n){ s += c.ppg[q]; m++; } }
+    sm[i] = s / m;
+  }
+  c.detectPeaks(sm, bright, finger);
+  c.drawPpg(sm, val, bright);
+};
+Cam.detectPeaks = function(sm, bright, finger){
+  var c = this, n = sm.length;
+  if (n < 45){ c.setQuality("A estabilizar"); return; }
+  // amplitude robusta
+  var abs = []; for (var i = 0; i < n; i++) abs.push(Math.abs(sm[i]));
+  var amp = median(abs) * 1.4826;
+  var covered = finger ? bright > 40 : bright > 25;
+  if (!covered || amp < 0.15){ c.setQuality("Sinal fraco"); if (!covered) c.weakSince = performance.now(); return; }
+
+  // deteção no ponto a 2 amostras do fim (precisa de vizinhos à direita)
+  var idx = n - 3;
+  var minDist = 60000 / 190, maxDist = 60000 / 45;
+  var isPeak = sm[idx] > amp * 0.5 && sm[idx] >= sm[idx - 1] && sm[idx] >= sm[idx - 2] && sm[idx] > sm[idx + 1] && sm[idx] >= sm[idx + 2];
+  if (isPeak){
+    var tp = c.ppgTimes[idx];
+    if (!c.lastPeakT || tp - c.lastPeakT >= minDist){
+      if (c.lastPeakT && tp - c.lastPeakT <= maxDist){
+        c.peaks.push(tp - c.lastPeakT);
+        if (c.peaks.length > 10) c.peaks.shift();
+      } else if (c.lastPeakT) {
+        c.peaks = [];
+      }
+      c.lastPeakT = tp;
+      $("ppgBeats").textContent = String((+$("ppgBeats").textContent || 0) + 1);
+    }
+  }
+  if (c.lastPeakT && performance.now() - c.lastPeakT > 3000){ c.peaks = []; c.bpm = 0; $("ppgBpm").textContent = "-"; }
+
+  if (c.peaks.length >= 3){
+    var med = median(c.peaks);
+    var dev = c.peaks.map(function(p){ return Math.abs(p - med) / med; });
+    var spread = median(dev);
+    var bpm = 60 / (c.peaks.reduce(function(a, b){ return a + b; }, 0) / c.peaks.length) * 1000;
+    if (bpm >= 45 && bpm <= 190){
+      if (c.peaks.length >= 5 && spread < 0.08){ c.setQuality("Estável"); c.bpm = bpm; }
+      else if (spread < 0.18){ c.setQuality("A estabilizar"); c.bpm = bpm; }
+      else { c.setQuality("Sinal fraco"); }
+      $("ppgBpm").textContent = c.bpm ? String(Math.round(c.bpm)) : "-";
+    }
+  } else c.setQuality("A estabilizar");
+};
+Cam.drawPpg = function(sm){
+  var c = this;
+  var f = fitCanvas($("ppgCanvas")), ctx = f.ctx, w = f.w, h = f.h;
+  ctx.fillStyle = "#020806"; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = "rgba(61,255,176,.10)";
+  for (var gx = 0; gx <= w; gx += Math.max(1, w / 12)){ ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+  for (var gy = 0; gy <= h; gy += Math.max(1, h / 6)){ ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+  // pequena pré-visualização da câmara no canto
+  var v = $("camVideo");
+  if (c.running && v.videoWidth){
+    var pw = Math.min(110, w * 0.25), ph = pw * v.videoHeight / v.videoWidth;
+    ctx.save(); ctx.globalAlpha = 0.9; ctx.drawImage(v, w - pw - 8, 8, pw, ph); ctx.restore();
+    ctx.strokeStyle = "rgba(61,255,176,.5)"; ctx.strokeRect(w - pw - 8, 8, pw, ph);
+  }
+  if (!sm || sm.length < 2){
+    ctx.fillStyle = "#5f8a7a"; ctx.font = "15px -apple-system, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(c.running ? "À espera de imagem da câmara" : "Toca em Iniciar para ligar a câmara", w / 2, h / 2);
+    return;
+  }
+  var n = sm.length, t0 = c.ppgTimes[0], t1 = c.ppgTimes[n - 1], span = Math.max(1, t1 - t0);
+  var mx = 0.001; for (var i = 0; i < n; i++) mx = Math.max(mx, Math.abs(sm[i]));
+  ctx.beginPath();
+  for (var k = 0; k < n; k++){
+    var x = (c.ppgTimes[k] - t0) / span * w;
+    var y = h / 2 - sm[k] / mx * (h / 2 - 14);
+    if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.strokeStyle = c.ppgMode === "finger" ? "#ff6b6b" : "#3dffb0"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = "#5f8a7a"; ctx.font = "11px -apple-system, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText("Onda de pulsação (últimos 12 s)", 6, 13);
+};
+Cam.frame = function(){
+  var c = this;
+  if (!c.running) return;
+  try {
+    if (c.mode === "motion") c.motionFrame(); else c.ppgFrame();
+  } catch(e){ setMsg("camMsg", "Erro ao processar a imagem: " + e.message, "err"); }
+};
+
+$("camStart").addEventListener("click", function(){ Cam.start(); });
+$("camStop").addEventListener("click", function(){ Cam.stop(); setMsg("camMsg", "Câmara desligada."); });
+$("camFacing").addEventListener("click", function(){ Cam.switchFacing(); });
+function setMode(m){
+  Cam.mode = m;
+  $("modeMotion").setAttribute("aria-pressed", m === "motion" ? "true" : "false");
+  $("modePulse").setAttribute("aria-pressed", m === "pulse" ? "true" : "false");
+  $("subMotion").classList.toggle("active", m === "motion");
+  $("subPulse").classList.toggle("active", m === "pulse");
+  $("subMotionCtl").classList.toggle("active", m === "motion");
+  $("subPulseCtl").classList.toggle("active", m === "pulse");
+  $("motionStats").style.display = m === "motion" ? "" : "none";
+  $("pulseStats").style.display = m === "pulse" ? "" : "none";
+  $("motionIndicator").style.display = m === "motion" ? "" : "none";
+  if (Cam.running){
+    if (m === "motion"){ Cam.resetMotion(); Cam.setTorch(false); }
+    else { Cam.resetPpg(); if (Cam.ppgMode === "finger") Cam.setTorch(true); }
+  }
+  if (m === "pulse") Cam.drawPpg(); else Cam.drawMotionIdle();
+}
+$("modeMotion").addEventListener("click", function(){ setMode("motion"); });
+$("modePulse").addEventListener("click", function(){ setMode("pulse"); });
+function setPpgMode(m){
+  Cam.ppgMode = m;
+  $("ppgFinger").setAttribute("aria-pressed", m === "finger" ? "true" : "false");
+  $("ppgFace").setAttribute("aria-pressed", m === "face" ? "true" : "false");
+  $("ppgHint").textContent = m === "finger"
+    ? "Tapa a lente da câmara traseira com a ponta do dedo, sem apertar, e fica quieto durante 15 a 20 segundos. Se houver lanterna, é ligada automaticamente."
+    : "Usa a câmara frontal com boa luz no rosto, olha para o ecrã e fica quieto durante 20 a 30 segundos.";
+  if (m === "face" && Cam.facing !== "user"){ Cam.facing = "user"; if (Cam.running){ Cam.stop(); Cam.start(); } Cam.updateFacingLabel(); }
+  if (m === "finger" && Cam.facing !== "environment"){ Cam.facing = "environment"; if (Cam.running){ Cam.stop(); Cam.start(); } Cam.updateFacingLabel(); }
+  if (Cam.running && Cam.mode === "pulse"){ Cam.resetPpg(); Cam.setTorch(m === "finger"); }
+}
+$("ppgFinger").addEventListener("click", function(){ setPpgMode("finger"); });
+$("ppgFace").addEventListener("click", function(){ setPpgMode("face"); });
+$("ppgReset").addEventListener("click", function(){ Cam.resetPpg(); });
+$("motionThr").addEventListener("input", function(){
+  $("motionThrVal").textContent = this.value + " %"; $("motionThrVal2").textContent = this.value;
+});
+$("motionBeep").addEventListener("change", function(){ if (this.checked) Cam.ensureBeepCtx(); });
+
+/* =========================================================
+   SEPARADORES E LIMPEZA
+   ========================================================= */
+var current = "cam";
+function stopAll(){ Sonar.stop(); Sismo.stop(); Cam.stop(); }
+function selectTab(name){
+  if (name !== current) stopAll();
+  current = name;
+  var map = { sonar: ["tabSonar", "panelSonar"], sismo: ["tabSismo", "panelSismo"], cam: ["tabCam", "panelCam"] };
+  Object.keys(map).forEach(function(k){
+    $(map[k][0]).setAttribute("aria-selected", k === name ? "true" : "false");
+    $(map[k][1]).classList.toggle("active", k === name);
+  });
+  redrawIdle();
+}
+Array.prototype.forEach.call(document.querySelectorAll("nav.tabs button"), function(b){
+  b.addEventListener("click", function(){ selectTab(b.getAttribute("data-tab")); });
+});
+function redrawIdle(){
+  if (!Sonar.running) Sonar.drawIdle();
+  if (!Sismo.running) Sismo.draw();
+  if (!Cam.running){ Cam.drawMotionIdle(); Cam.drawPpg(); }
+}
+window.addEventListener("resize", redrawIdle);
+window.addEventListener("orientationchange", function(){ setTimeout(redrawIdle, 250); });
+document.addEventListener("visibilitychange", function(){ if (document.hidden) stopAll(); });
+window.addEventListener("pagehide", stopAll);
+
+redrawIdle();
+})();
+</script>
+</body>
+</html>
